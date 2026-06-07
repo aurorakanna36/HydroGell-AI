@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Sistem Monitoring dan Prediksi Kebutuhan Hidrogel pada Lahan Pertanian Berbasis Deep Learning" />
+  <title>{% block title %}HydroSense AI — Sistem Prediksi Hidrogel{% endblock %}</title>
+
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            emerald: {
+              350: '#4ade80',
+              450: '#22c55e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+
+  {% block head %}{% endblock %}
+</head>
+<body class="antialiased">
+
+  <!-- ── Navbar ─────────────────────────────────────────────────────────── -->
+  <nav class="navbar">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+
+        <!-- Brand -->
+        <a href="/" class="flex items-center gap-3 no-underline group">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700
+                      flex items-center justify-center text-white text-lg shadow-lg
+                      group-hover:shadow-emerald-500/40 transition-shadow">
+            🌱
+          </div>
+          <div class="leading-tight">
+            <p class="text-white font-bold text-base tracking-tight">HydroSense AI</p>
+            <p class="text-slate-500 text-xs">Prediksi Hidrogel Pertanian</p>
+          </div>
+        </a>
+
+        <!-- Nav Links -->
+        <div class="flex items-center gap-2">
+          <a href="/"
+             class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"
+             id="nav-home">
+            <span class="hidden sm:inline">🏠 </span>Beranda
+          </a>
+          <a href="/history"
+             class="nav-link {% if request.endpoint == 'history' %}active{% endif %}"
+             id="nav-history">
+            <span class="hidden sm:inline">📊 </span>Riwayat
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Page Content ────────────────────────────────────────────────────── -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 relative z-10">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ── Footer ─────────────────────────────────────────────────────────── -->
+  <footer class="border-t border-white/5 mt-12 py-6 text-center relative z-10">
+    <p class="text-slate-600 text-sm">
+      HydroSense AI &copy; {{ now.year if now else '2024' }} &nbsp;·&nbsp;
+      Sistem Prediksi Hidrogel Berbasis Deep Learning
+    </p>
+  </footer>
+
+  <!-- ── Toast ──────────────────────────────────────────────────────────── -->
+  <div id="toast" role="alert" aria-live="polite"></div>
+
+  <!-- ── Scripts ────────────────────────────────────────────────────────── -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

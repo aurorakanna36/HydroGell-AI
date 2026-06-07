@@ -1,0 +1,16 @@
+# Mengabaikan folder virtual environment
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Mengabaikan file database lokal SQLite Anda
+instance/
+*.db
+
+# Mengabaikan folder model AI karena ukurannya terlalu besar
+models/
+
+# Mengabaikan folder hasil upload gambar dari pengguna web
+static/uploads/*
+!static/uploads/.gitkeep

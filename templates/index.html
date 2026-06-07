@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+
+{% block title %}HydroSense AI — Analisis & Prediksi Hidrogel{% endblock %}
+
+{% block content %}
+<!-- ── Page Header ──────────────────────────────────────────────────────────── -->
+<div class="mb-6">
+  <div class="flex items-center gap-2 mb-1">
+    <span class="text-emerald-400 text-xs font-semibold uppercase tracking-widest">Deep Learning</span>
+    <span class="w-8 h-px bg-emerald-500/40"></span>
+  </div>
+  <h1 class="text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+    Sistem Prediksi Kebutuhan
+    <span class="bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent">
+      Hidrogel Pertanian
+    </span>
+  </h1>
+  <p class="text-slate-400 mt-1 text-sm max-w-2xl">
+    Upload gambar kondisi tanah → AI menganalisis secara otomatis → Lengkapi parameter → Dapatkan rekomendasi hidrogel presisi.
+  </p>
+</div>
+
+<!-- ── Workflow Steps ───────────────────────────────────────────────────────── -->
+<div class="flex items-center gap-2 mb-6 overflow-x-auto pb-1">
+  <div class="flex items-center gap-2 flex-shrink-0">
+    <div class="w-7 h-7 rounded-full bg-emerald-500 text-white text-xs font-bold flex items-center justify-center">1</div>
+    <span class="text-sm text-white font-medium">Upload Gambar</span>
+  </div>
+  <div class="flex-shrink-0 w-8 h-px bg-gradient-to-r from-emerald-500 to-slate-600"></div>
+  <div class="flex items-center gap-2 flex-shrink-0">
+    <div class="w-7 h-7 rounded-full bg-sky-500 text-white text-xs font-bold flex items-center justify-center">2</div>
+    <span class="text-sm text-white font-medium">Analisis AI</span>
+  </div>
+  <div class="flex-shrink-0 w-8 h-px bg-gradient-to-r from-sky-500 to-slate-600"></div>
+  <div class="flex items-center gap-2 flex-shrink-0">
+    <div class="w-7 h-7 rounded-full bg-slate-600 text-slate-300 text-xs font-bold flex items-center justify-center">3</div>
+    <span class="text-sm text-slate-400 font-medium">Parameter Lahan</span>
+  </div>
+  <div class="flex-shrink-0 w-8 h-px bg-slate-700"></div>
+  <div class="flex items-center gap-2 flex-shrink-0">
+    <div class="w-7 h-7 rounded-full bg-slate-700 text-slate-400 text-xs font-bold flex items-center justify-center">4</div>
+    <span class="text-sm text-slate-500 font-medium">Hasil Prediksi</span>
+  </div>
+</div>
+
+<!-- ── Two Column Layout ────────────────────────────────────────────────────── -->
+<div class="flex gap-5 two-col">
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       KOLOM KIRI: Upload Gambar + Hasil AI
+  ════════════════════════════════════════════════════════════════════════════ -->
+  <div class="w-full lg:w-5/12 flex flex-col gap-4">
+
+    <!-- ── Upload Card ───────────────────────────────────────────────────── -->
+    <div class="glass-card p-5">
+      <div class="flex items-center gap-2 mb-4">
+        <div class="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <h2 class="text-white font-bold">Upload Gambar Tanah</h2>
+        <span class="ml-auto text-xs text-slate-500 bg-slate-800 px-2 py-0.5 rounded-full">TAHAP 1</span>
+      </div>
+
+      <!-- Drop Zone -->
+      <div id="upload-zone" tabindex="0" role="button"
+           aria-label="Klik atau seret gambar tanah ke sini"
+           class="relative rounded-xl p-6 text-center cursor-pointer min-h-[180px] flex flex-col items-center justify-center">
+
+        <!-- Placeholder -->
+        <div id="upload-placeholder">
+          <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-3
+                      border border-emerald-500/20">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-emerald-400" fill="none"
+                 viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <p class="text-white font-semibold text-sm">Seret & Lepas Gambar</p>
+          <p class="text-slate-400 text-xs mt-1">atau klik untuk memilih file</p>
+          <p class="text-slate-600 text-xs mt-2">PNG, JPG, WEBP — Maks. 16MB</p>
+        </div>
+
+        <!-- Image Preview -->
+        <div id="image-preview-wrap" class="hidden w-full">
+          <img id="image-preview" src="" alt="Preview gambar tanah yang diupload"
+               class="w-full rounded-xl" style="max-height:220px; object-fit:cover;" />
+          <p class="text-slate-500 text-xs mt-2 text-center">Klik zona ini untuk ganti gambar</p>
+        </div>
+
+      </div>
+
+      <!-- Hidden File Input -->
+      <input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,image/bmp"
+             class="hidden" aria-label="Pilih file gambar" />
+    </div>
+
+    <!-- ── AI Loading ────────────────────────────────────────────────────── -->
+    <div id="ai-loading" class="glass-card p-6 hidden">
+      <div class="flex flex-col items-center gap-4">
+        <div class="spinner"></div>
+        <div class="text-center">
+          <p class="text-white font-semibold">Model AI Sedang Menganalisis…</p>
+          <p class="text-slate-400 text-xs mt-1">Mengidentifikasi jenis tanah, kelembapan, & tanaman…</p>
+        </div>
+        <div class="w-full">
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill animate-pulse" style="width:75%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AI Result Panel ───────────────────────────────────────────────── -->
+    <div id="ai-result" class="glass-card p-5 hidden">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+          <h3 class="text-white font-bold text-sm">Hasil Analisis AI</h3>
+        </div>
+        <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">
+          ✓ Selesai
+        </span>
+      </div>
+
+      <!-- Jenis Tanah -->
+      <div class="mb-4">
+        <p class="form-label">Jenis Tanah Terdeteksi</p>
+        <div class="flex items-center justify-between gap-3">
+          <span id="res-jenis-tanah" class="badge-soil text-base">—</span>
+          <span id="conf-jenis" class="text-slate-400 text-xs font-mono">0%</span>
+        </div>
+        <div class="progress-bar-track mt-2">
+          <div id="conf-jenis-bar" class="progress-bar-fill" style="width:0%"></div>
+        </div>
+        <p class="text-slate-600 text-xs mt-1">Tingkat keyakinan model</p>
+      </div>
+
+      <!-- Kelembapan Tanah -->
+      <div class="mb-4">
+        <p class="form-label">Kelembapan Tanah Terdeteksi</p>
+        <div class="flex items-center justify-between gap-3">
+          <span id="res-kelembapan" class="badge-moisture text-base">—</span>
+          <span id="conf-kelembapan" class="text-slate-400 text-xs font-mono">0%</span>
+        </div>
+        <div class="progress-bar-track mt-2">
+          <div id="conf-kelembapan-bar"
+               class="progress-bar-fill"
+               style="width:0%; background: linear-gradient(90deg, #0369a1, #38bdf8);"></div>
+        </div>
+        <p class="text-slate-600 text-xs mt-1">Tingkat keyakinan model</p>
+      </div>
+
+      <!-- Jenis Tanaman -->
+      <div class="mb-4">
+        <p class="form-label">Jenis Tanaman Terdeteksi</p>
+        <div class="flex items-center justify-between gap-3">
+          <span id="res-jenis-tanaman" class="badge-plant text-base">—</span>
+          <span id="conf-tanaman" class="text-slate-400 text-xs font-mono">0%</span>
+        </div>
+        <div class="progress-bar-track mt-2">
+          <div id="conf-tanaman-bar"
+               class="progress-bar-fill"
+               style="width:0%; background: linear-gradient(90deg, #7c3aed, #a78bfa);"></div>
+        </div>
+        <p class="text-slate-600 text-xs mt-1">Tingkat keyakinan model</p>
+      </div>
+
+      <!-- Info autofill -->
+      <div class="mt-2 flex items-center gap-2 text-xs text-emerald-400/80 bg-emerald-500/5
+                  border border-emerald-500/15 rounded-lg px-3 py-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 flex-shrink-0" fill="none"
+             viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        Hasil AI telah otomatis mengisi form. Anda tetap dapat mengubahnya secara manual.
+      </div>
+    </div>
+
+  </div><!-- /kolom kiri -->
+
+  <!-- ════════════════════════════════════════════════════════════════════════
+       KOLOM KANAN: Form Parameter + Output Statistik
+  ════════════════════════════════════════════════════════════════════════════ -->
+  <div class="flex-1 flex flex-col gap-4">
+
+    <!-- ── Parameter Form ────────────────────────────────────────────────── -->
+    <div id="form-section" class="glass-card p-5">
+      <div class="flex items-center gap-2 mb-5">
+        <div class="w-8 h-8 rounded-lg bg-sky-500/20 flex items-center justify-center text-sky-400">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-white font-bold">Parameter Lahan</h2>
+          <p class="text-slate-500 text-xs">Lengkapi semua parameter untuk prediksi akurat</p>
+        </div>
+        <span class="ml-auto text-xs text-slate-500 bg-slate-800 px-2 py-0.5 rounded-full">TAHAP 2</span>
+      </div>
+
+      <form id="hydrogel-form" novalidate>
+
+        <!-- Row 1: AI Fields (editable select) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+
+          <div>
+            <label class="form-label" for="jenis_tanah">
+              🤖 Jenis Tanah
+              <span class="text-emerald-500 normal-case font-normal text-xs ml-1">(AI / Manual)</span>
+            </label>
+            <input type="text" id="jenis_tanah" name="jenis_tanah"
+                   class="form-input form-input-ai"
+                   placeholder="— Diisi AI / Manual —" required />
+          </div>
+
+          <div>
+            <label class="form-label" for="kelembapan_tanah">
+              🤖 Kelembapan
+              <span class="text-emerald-500 normal-case font-normal text-xs ml-1">(AI / Manual)</span>
+            </label>
+            <input type="text" id="kelembapan_tanah" name="kelembapan_tanah"
+                   class="form-input form-input-ai"
+                   placeholder="— Diisi AI / Manual —" required />
+          </div>
+
+          <div>
+            <label class="form-label" for="jenis_tanaman_ai">
+              🤖 Jenis Tanaman
+              <span class="text-emerald-500 normal-case font-normal text-xs ml-1">(AI / Manual)</span>
+            </label>
+            <input type="text" id="jenis_tanaman_ai" name="jenis_tanaman_ai"
+                   class="form-input form-input-ai"
+                   placeholder="— Diisi AI / Manual —" required />
+          </div>
+
+        </div>
+
+        <!-- Divider -->
+        <div class="flex items-center gap-3 mb-4">
+          <div class="flex-1 h-px bg-white/5"></div>
+          <span class="text-xs text-slate-600 uppercase tracking-wider">Input Manual</span>
+          <div class="flex-1 h-px bg-white/5"></div>
+        </div>
+
+        <!-- Row 2: Manual Fields -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+
+          <div>
+            <label class="form-label" for="luas_lahan">Luas Lahan (Ha)</label>
+            <input type="number" id="luas_lahan" name="luas_lahan"
+                   class="form-input" min="0.01" step="0.01"
+                   placeholder="cth: 2.5"
+                   aria-label="Luas lahan dalam hektar" required />
+          </div>
+
+          <div>
+            <label class="form-label" for="jenis_tanaman">Jenis Tanaman</label>
+            <select id="jenis_tanaman" name="jenis_tanaman"
+                    class="form-input" aria-label="Jenis tanaman" required>
+              <option value="" disabled selected>— Pilih Tanaman —</option>
+              <optgroup label="Palawija">
+                <option value="Jagung">Jagung</option>
+                <option value="Kedelai">Kedelai</option>
+                <option value="Kacang Tanah">Kacang Tanah</option>
+                <option value="Ubi Kayu">Ubi Kayu</option>
+              </optgroup>
+              <optgroup label="Hortikultura">
+                <option value="Cabai">Cabai</option>
+                <option value="Tomat">Tomat</option>
+                <option value="Bawang Merah">Bawang Merah</option>
+                <option value="Terong">Terong</option>
+                <option value="Melon">Melon</option>
+                <option value="Semangka">Semangka</option>
+              </optgroup>
+              <optgroup label="Perkebunan">
+                <option value="Kelapa Sawit">Kelapa Sawit</option>
+                <option value="Tebu">Tebu</option>
+                <option value="Tembakau">Tembakau</option>
+              </optgroup>
+              <optgroup label="Padi-padian">
+                <option value="Padi">Padi</option>
+                <option value="Sorgum">Sorgum</option>
+              </optgroup>
+            </select>
+          </div>
+
+          <div>
+            <label class="form-label" for="suhu_udara">Suhu Udara (°C)</label>
+            <input type="number" id="suhu_udara" name="suhu_udara"
+                   class="form-input" min="10" max="50" step="0.1"
+                   placeholder="cth: 32"
+                   aria-label="Suhu udara rata-rata dalam Celsius" required />
+          </div>
+
+          <div>
+            <label class="form-label" for="ph_tanah">pH Tanah</label>
+            <input type="number" id="ph_tanah" name="ph_tanah"
+                   class="form-input" min="0" max="14" step="0.1"
+                   placeholder="cth: 6.5"
+                   aria-label="Nilai pH tanah" required />
+          </div>
+
+          <div>
+            <label class="form-label" for="curah_hujan">Curah Hujan (mm/bln)</label>
+            <input type="number" id="curah_hujan" name="curah_hujan"
+                   class="form-input" min="0" step="1"
+                   placeholder="cth: 120"
+                   aria-label="Curah hujan rata-rata per bulan dalam mm" required />
+          </div>
+
+          <div>
+            <label class="form-label" for="intensitas_penyiraman">Intensitas Penyiraman</label>
+            <select id="intensitas_penyiraman" name="intensitas_penyiraman"
+                    class="form-input" aria-label="Intensitas penyiraman" required>
+              <option value="" disabled selected>— Pilih Intensitas —</option>
+              <option value="rendah">Rendah (1–2x seminggu)</option>
+              <option value="sedang">Sedang (3–4x seminggu)</option>
+              <option value="tinggi">Tinggi (Setiap hari)</option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" id="submit-btn" class="btn-primary mt-2"
+                aria-label="Mulai analisis kebutuhan hidrogel">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none"
+               viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0
+                 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0
+                 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          Analisis Kebutuhan Hidrogel
+        </button>
+
+      </form>
+    </div>
+
+    <!-- ── Result Section (diisi oleh JS) ───────────────────────────────── -->
+    <div id="result-section" class="hidden glass-card p-5"></div>
+
+  </div><!-- /kolom kanan -->
+
+</div><!-- /two-col -->
+{% endblock %}
