@@ -3,7 +3,6 @@
 {% block title %}HydroSense AI — Riwayat Analisis{% endblock %}
 
 {% block content %}
-<!-- ── Page Header ──────────────────────────────────────────────────────────── -->
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
   <div>
     <div class="flex items-center gap-2 mb-1">
@@ -22,7 +21,6 @@
   </div>
 
   <div class="flex items-center gap-2 flex-shrink-0">
-    <!-- Export CSV Button -->
     <button onclick="exportCSV()" id="btn-export-csv" class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium
                    border border-emerald-500/30 text-emerald-400 bg-emerald-500/8
                    hover:bg-emerald-500/15 transition-all">
@@ -46,8 +44,6 @@
 </div>
 
 {% if records %}
-
-<!-- ── Summary Stats Row ─────────────────────────────────────────────────────── -->
 {% set rendah_count = records | selectattr('hasil_kebutuhan_hidrogel', 'equalto', 'Rendah') | list | length %}
 {% set sedang_count = records | selectattr('hasil_kebutuhan_hidrogel', 'equalto', 'Sedang') | list | length %}
 {% set tinggi_count = records | selectattr('hasil_kebutuhan_hidrogel', 'equalto', 'Tinggi') | list | length %}
@@ -75,7 +71,6 @@
   </div>
 </div>
 
-<!-- ── Search / Filter Bar ──────────────────────────────────────────────────── -->
 <div class="glass-card p-4 mb-4 flex flex-col sm:flex-row gap-3">
   <div class="flex-1">
     <input type="text" id="search-input" class="form-input" placeholder="🔍 Cari jenis tanah, tanaman, atau level…"
@@ -105,7 +100,6 @@
   </div>
 </div>
 
-<!-- ── History Table ─────────────────────────────────────────────────────────── -->
 <div class="glass-card overflow-hidden">
   <div class="overflow-x-auto">
     <table class="history-table w-full" id="history-table">
@@ -248,7 +242,6 @@
 
 {% block scripts %}
 <script>
-  // ── Filter by Level ────────────────────────────────────────────────────────
   let activeLevel = 'semua';
 
   function filterByLevel(level) {
@@ -260,7 +253,6 @@
     });
   }
 
-  // ── Filter by Search Text ─────────────────────────────────────────────────
   function filterTable(query) {
     applyFilters(query);
   }
@@ -283,7 +275,6 @@
     if (noRes) noRes.classList.toggle('hidden', visible > 0);
   }
 
-  // ── Export CSV ────────────────────────────────────────────────────────────
   function exportCSV() {
     const table = document.getElementById('history-table');
     if (!table) return;
@@ -292,7 +283,7 @@
       .filter(r => r.style.display !== 'none')
       .map(r => {
         return Array.from(r.querySelectorAll('th, td'))
-          .slice(0, -1) // remove Aksi column
+          .slice(0, -1)
           .map(cell => {
             const txt = cell.innerText.replace(/\n/g, ' ').trim();
             return `"${txt.replace(/"/g, '""')}"`;
