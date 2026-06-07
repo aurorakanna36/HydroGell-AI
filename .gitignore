@@ -1,16 +1,22 @@
-# Mengabaikan folder virtual environment
 venv/
 .venv/
 __pycache__/
 *.pyc
 
-# Mengabaikan file database lokal SQLite Anda
 instance/
 *.db
 
-# Mengabaikan folder model AI karena ukurannya terlalu besar
 models/
 
-# Mengabaikan folder hasil upload gambar dari pengguna web
 static/uploads/*
 !static/uploads/.gitkeep
+
+# 4. Membuat branch utama bernama main
+git branch -M main
+
+# 5. Hubungkan folder komputer Anda dengan link repositori GitHub Anda
+# (GANTI url di bawah ini dengan URL repositori GitHub Anda sendiri!)
+git remote add origin https://github.com/aurorakanna36/HydrogellProject.git
+
+# 6. Upload seluruh file proyek Anda ke server GitHub
+git push -u origin main
