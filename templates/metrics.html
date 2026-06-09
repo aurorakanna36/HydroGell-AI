@@ -1,0 +1,533 @@
+{% extends "base.html" %}
+
+{% block title %}Metrik Performa Model AI — Hydrogell Project{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --clr-bg:       #0a0f1a;
+    --clr-card:     #0e1726;
+    --clr-border:   rgba(255,255,255,0.07);
+    --clr-em:       #10b981;
+    --clr-em2:      #34d399;
+    --clr-blue:     #3b82f6;
+    --clr-purple:   #8b5cf6;
+    --clr-orange:   #f59e0b;
+    --clr-rose:     #f43f5e;
+    --clr-text:     #e2e8f0;
+    --clr-muted:    #64748b;
+  }
+
+  body { background: var(--clr-bg); color: var(--clr-text); font-family: 'Inter', sans-serif; }
+
+  /* ── Hero Banner ── */
+  .metrics-hero {
+    background: linear-gradient(135deg, #0d1f17 0%, #0a0f1a 50%, #0d1427 100%);
+    border: 1px solid var(--clr-border);
+    border-radius: 1.25rem;
+    padding: 2.5rem 2rem;
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .metrics-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 60% at 80% 50%, rgba(16,185,129,.08), transparent);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: .5rem;
+    background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.3);
+    color: var(--clr-em2); font-size: .75rem; font-weight: 600;
+    padding: .3rem .8rem; border-radius: 9999px; margin-bottom: 1rem;
+    letter-spacing: .05em; text-transform: uppercase;
+  }
+  .hero-title { font-size: clamp(1.6rem,4vw,2.4rem); font-weight: 800; line-height: 1.2; margin: 0 0 .6rem; }
+  .hero-title span { background: linear-gradient(90deg,var(--clr-em),var(--clr-blue)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .hero-sub { color: var(--clr-muted); font-size:.95rem; max-width: 55ch; }
+
+  /* ── Model Tabs ── */
+  .tabs-wrapper { display:flex; gap:.5rem; margin-bottom:1.5rem; flex-wrap:wrap; }
+  .tab-btn {
+    padding: .55rem 1.3rem; border-radius: .65rem; border: 1px solid var(--clr-border);
+    background: var(--clr-card); color: var(--clr-muted); font-size:.875rem; font-weight:600;
+    cursor:pointer; transition: all .2s; white-space:nowrap;
+  }
+  .tab-btn:hover { border-color: rgba(16,185,129,.4); color:var(--clr-em2); }
+  .tab-btn.active {
+    background: linear-gradient(135deg,rgba(16,185,129,.18),rgba(59,130,246,.12));
+    border-color: rgba(16,185,129,.5); color: var(--clr-em2);
+    box-shadow: 0 0 16px rgba(16,185,129,.15);
+  }
+
+  /* ── Grid Layout ── */
+  .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.5rem; }
+  .grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:1.25rem; margin-bottom:1.5rem; }
+  .grid-cm { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.5rem; }
+  @media(max-width:900px) { .grid-4{grid-template-columns:repeat(2,1fr);} .grid-2,.grid-cm{grid-template-columns:1fr;} }
+  @media(max-width:540px) { .grid-4{grid-template-columns:1fr 1fr;} }
+
+  /* ── KPI Card ── */
+  .kpi-card {
+    background: var(--clr-card); border: 1px solid var(--clr-border);
+    border-radius: 1rem; padding: 1.25rem 1.5rem;
+    position: relative; overflow: hidden; transition: transform .2s, box-shadow .2s;
+  }
+  .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 8px 32px rgba(0,0,0,.35); }
+  .kpi-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+    border-radius:1rem 1rem 0 0;
+  }
+  .kpi-card.accent-green::before  { background: linear-gradient(90deg,#10b981,#34d399); }
+  .kpi-card.accent-blue::before   { background: linear-gradient(90deg,#3b82f6,#60a5fa); }
+  .kpi-card.accent-purple::before { background: linear-gradient(90deg,#8b5cf6,#a78bfa); }
+  .kpi-card.accent-orange::before { background: linear-gradient(90deg,#f59e0b,#fbbf24); }
+  .kpi-label  { font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--clr-muted); margin-bottom:.4rem; }
+  .kpi-value  { font-size:2rem; font-weight:800; line-height:1; }
+  .kpi-value.green  { color: var(--clr-em2); }
+  .kpi-value.blue   { color: #60a5fa; }
+  .kpi-value.purple { color: #a78bfa; }
+  .kpi-value.orange { color: #fbbf24; }
+  .kpi-sub    { font-size:.75rem; color:var(--clr-muted); margin-top:.35rem; }
+
+  /* ── Chart Card ── */
+  .chart-card {
+    background: var(--clr-card); border: 1px solid var(--clr-border);
+    border-radius: 1rem; padding: 1.5rem; transition: box-shadow .2s;
+  }
+  .chart-card:hover { box-shadow: 0 8px 32px rgba(0,0,0,.3); }
+  .chart-title { font-size:.85rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--clr-muted); margin-bottom:1rem; }
+  .chart-title span { color:var(--clr-text); }
+  .chart-wrapper { position:relative; }
+
+  /* ── Confusion Matrix ── */
+  .cm-container {
+    background: var(--clr-card); border: 1px solid var(--clr-border);
+    border-radius: 1rem; padding: 1.5rem; overflow-x:auto;
+  }
+  .cm-table { border-collapse: collapse; width:100%; min-width:380px; }
+  .cm-table th, .cm-table td {
+    padding: .45rem .6rem; text-align:center; font-size:.72rem;
+    border: 1px solid rgba(255,255,255,.06); border-radius:.25rem;
+  }
+  .cm-table th { color: var(--clr-muted); font-weight:700; font-size:.65rem; text-transform:uppercase; letter-spacing:.05em; }
+  .cm-table td { font-weight:700; border-radius:4px; }
+  .cm-label-row th:first-child, .cm-label-col { color:var(--clr-muted); font-size:.65rem; writing-mode:horizontal-tb; }
+  .cm-heat-0  { background:rgba(16,185,129,.06);  color:rgba(255,255,255,.25); }
+  .cm-heat-lo { background:rgba(16,185,129,.18);  color:rgba(255,255,255,.55); }
+  .cm-heat-md { background:rgba(16,185,129,.40);  color:#e2e8f0; }
+  .cm-heat-hi { background:rgba(16,185,129,.70);  color:#fff; }
+  .cm-heat-max{ background:rgba(52,211,153,.85);  color:#041a10; }
+  .cm-off     { background:rgba(244,63,94,.18);   color:#fca5a5; }
+  .cm-off-sm  { background:rgba(244,63,94,.08);   color:rgba(252,165,165,.6); }
+
+  /* ── Per-class Table ── */
+  .perf-table { width:100%; border-collapse:collapse; font-size:.8rem; }
+  .perf-table th { padding:.6rem 1rem; text-align:left; color:var(--clr-muted); font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; border-bottom:1px solid var(--clr-border); }
+  .perf-table td { padding:.65rem 1rem; border-bottom:1px solid rgba(255,255,255,.04); }
+  .perf-table tr:hover td { background:rgba(255,255,255,.03); }
+  .pill { display:inline-flex; align-items:center; gap:.3rem; padding:.2rem .55rem; border-radius:9999px; font-size:.72rem; font-weight:700; }
+  .pill.green  { background:rgba(16,185,129,.15); color:var(--clr-em2); }
+  .pill.blue   { background:rgba(59,130,246,.15); color:#60a5fa; }
+  .pill.purple { background:rgba(139,92,246,.15); color:#a78bfa; }
+  .pill.orange { background:rgba(245,158,11,.15); color:#fbbf24; }
+  .pill.rose   { background:rgba(244,63,94,.15);  color:#fb7185; }
+
+  /* ── Progress bar ── */
+  .bar-wrap { width:100%; background:rgba(255,255,255,.06); border-radius:9999px; height:6px; overflow:hidden; margin-top:.25rem; }
+  .bar-fill  { height:100%; border-radius:9999px; transition: width .8s ease; }
+  .bar-green  { background: linear-gradient(90deg,var(--clr-em),var(--clr-em2)); }
+  .bar-blue   { background: linear-gradient(90deg,#3b82f6,#60a5fa); }
+  .bar-purple { background: linear-gradient(90deg,#8b5cf6,#a78bfa); }
+
+  /* ── Section heading ── */
+  .sec-heading {
+    font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--clr-muted); margin: 1.5rem 0 .75rem; display:flex; align-items:center; gap:.5rem;
+  }
+  .sec-heading::after { content:''; flex:1; height:1px; background:var(--clr-border); }
+
+  /* ── Spinner ── */
+  #loadingOverlay {
+    position:fixed; inset:0; background:rgba(10,15,26,.92); z-index:999;
+    display:flex; align-items:center; justify-content:center; flex-direction:column; gap:1rem;
+    transition: opacity .4s;
+  }
+  .spinner {
+    width:48px; height:48px; border:4px solid rgba(16,185,129,.2);
+    border-top-color:var(--clr-em); border-radius:50%; animation:spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* ── Animate in ── */
+  .fade-in { animation: fadeIn .5s ease both; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:none} }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:rgba(255,255,255,.1); border-radius:3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Loading Overlay -->
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <p style="color:var(--clr-muted);font-size:.875rem;letter-spacing:.05em;">Memuat data metrik…</p>
+</div>
+
+<!-- Hero -->
+<div class="metrics-hero fade-in">
+  <div class="hero-badge">📊 Evaluasi Model</div>
+  <h1 class="hero-title">Metrik Performa <span>Model AI</span></h1>
+  <p class="hero-sub">Laporan komprehensif confusion matrix, accuracy, precision, recall, dan F1-score untuk ketiga model deep learning Hydrogell Project.</p>
+</div>
+
+<!-- Model Tabs -->
+<div class="tabs-wrapper" id="modelTabs">
+  <button class="tab-btn active" onclick="switchModel(0)" id="tab-0">🌱 Jenis Tanah</button>
+  <button class="tab-btn" onclick="switchModel(1)" id="tab-1">💧 Kelembapan</button>
+  <button class="tab-btn" onclick="switchModel(2)" id="tab-2">🌿 Jenis Tanaman</button>
+</div>
+
+<!-- Content per model (hidden/shown by JS) -->
+<div id="modelContent"></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ─── Global State ─── */
+let ALL_DATA = [];
+let ACTIVE_MODEL = 0;
+let chartInstances = {};
+
+/* ─── Fetch Data ─── */
+async function loadMetrics() {
+  try {
+    const res  = await fetch('/api/metrics-data');
+    const json = await res.json();
+    ALL_DATA   = json.models;
+    document.getElementById('loadingOverlay').style.opacity = '0';
+    setTimeout(() => document.getElementById('loadingOverlay').style.display = 'none', 400);
+    renderModel(0);
+  } catch(e) {
+    console.error(e);
+    document.getElementById('loadingOverlay').innerHTML = '<p style="color:#f43f5e">Gagal memuat data.</p>';
+  }
+}
+
+/* ─── Switch Tab ─── */
+function switchModel(idx) {
+  ACTIVE_MODEL = idx;
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+  // Destroy old charts
+  Object.values(chartInstances).forEach(c => c.destroy());
+  chartInstances = {};
+  renderModel(idx);
+}
+
+/* ─── Main Render ─── */
+function renderModel(idx) {
+  const m   = ALL_DATA[idx];
+  const acc = (m.accuracy * 100).toFixed(2);
+  const prec= (m.macro_avg.precision * 100).toFixed(2);
+  const rec = (m.macro_avg.recall * 100).toFixed(2);
+  const f1  = (m.macro_avg.f1 * 100).toFixed(2);
+
+  const html = `
+  <div class="fade-in">
+
+    <!-- KPI Row -->
+    <div class="grid-4">
+      ${kpiCard('Accuracy', acc+'%', 'green', '✅', 'Overall model accuracy')}
+      ${kpiCard('Precision', prec+'%', 'blue', '🎯', 'Macro average precision')}
+      ${kpiCard('Recall', rec+'%', 'purple', '📡', 'Macro average recall')}
+      ${kpiCard('F1-Score', f1+'%', 'orange', '⚡', 'Macro average F1-score')}
+    </div>
+
+    <!-- Confusion Matrix + Training Curve -->
+    <div class="grid-cm">
+      <div>
+        <div class="sec-heading">Confusion Matrix</div>
+        <div class="cm-container">${buildConfusionMatrix(m)}</div>
+      </div>
+      <div>
+        <div class="sec-heading">Training History</div>
+        <div class="chart-card">
+          <div class="chart-title">Accuracy & Loss <span>per Epoch</span></div>
+          <div class="chart-wrapper" style="height:260px">
+            <canvas id="trainingChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Per-Class Bars -->
+    <div class="sec-heading">Per-Class Metrics (Precision / Recall / F1)</div>
+    <div class="grid-2">
+      <div class="chart-card">
+        <div class="chart-title">📊 <span>Bar Chart — Per Kelas</span></div>
+        <div class="chart-wrapper" style="height:${Math.max(260, m.per_class.length*44)}px">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🕸️ <span>Radar Chart — F1 per Kelas</span></div>
+        <div class="chart-wrapper" style="height:${Math.max(260, m.per_class.length*44)}px">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Per-class Table -->
+    <div class="sec-heading">Classification Report</div>
+    <div class="chart-card">
+      <table class="perf-table">
+        <thead>
+          <tr>
+            <th>Kelas</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th>F1-Score</th>
+            <th>Support</th>
+            <th>Progress</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${m.per_class.map(row => perClassRow(row)).join('')}
+          <tr style="border-top:1px solid rgba(255,255,255,.1)">
+            <td style="color:var(--clr-muted);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em">Macro Avg</td>
+            <td>${pill(m.macro_avg.precision,'blue')}</td>
+            <td>${pill(m.macro_avg.recall,'purple')}</td>
+            <td>${pill(m.macro_avg.f1,'orange')}</td>
+            <td style="color:var(--clr-muted)">—</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td style="color:var(--clr-muted);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em">Weighted Avg</td>
+            <td>${pill(m.weighted_avg.precision,'blue')}</td>
+            <td>${pill(m.weighted_avg.recall,'purple')}</td>
+            <td>${pill(m.weighted_avg.f1,'orange')}</td>
+            <td style="color:var(--clr-muted)">—</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Summary Pills -->
+    <div class="sec-heading">Ringkasan Model</div>
+    <div class="chart-card" style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+      <div style="flex:1;min-width:200px">
+        <p style="font-size:.75rem;color:var(--clr-muted);margin-bottom:.25rem">Model</p>
+        <p style="font-weight:700;color:var(--clr-text)">${m.model_name}</p>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:.65rem">
+        <span class="pill green">✅ Accuracy: ${acc}%</span>
+        <span class="pill blue">🎯 Precision: ${prec}%</span>
+        <span class="pill purple">📡 Recall: ${rec}%</span>
+        <span class="pill orange">⚡ F1-Score: ${f1}%</span>
+        <span class="pill rose">📉 Loss: ${m.loss.toFixed(4)}</span>
+        <span class="pill" style="background:rgba(255,255,255,.07);color:var(--clr-muted)">📦 ${m.classes.length} Kelas</span>
+      </div>
+    </div>
+
+  </div>`;
+
+  document.getElementById('modelContent').innerHTML = html;
+  requestAnimationFrame(() => {
+    drawTrainingChart(m);
+    drawBarChart(m);
+    drawRadarChart(m);
+  });
+}
+
+/* ─── KPI Card ─── */
+function kpiCard(label, value, color, icon, sub) {
+  return `
+  <div class="kpi-card accent-${color}">
+    <div class="kpi-label">${icon} ${label}</div>
+    <div class="kpi-value ${color}">${value}</div>
+    <div class="kpi-sub">${sub}</div>
+  </div>`;
+}
+
+/* ─── Pill ─── */
+function pill(val, color) {
+  return `<span class="pill ${color}">${(val*100).toFixed(2)}%</span>`;
+}
+
+/* ─── Per-class Row ─── */
+function perClassRow(row) {
+  const f1pct = (row.f1 * 100).toFixed(1);
+  const barColor = row.f1 >= 0.9 ? 'green' : row.f1 >= 0.8 ? 'blue' : 'purple';
+  return `
+  <tr>
+    <td style="font-weight:600;color:var(--clr-text)">${row.class}</td>
+    <td>${pill(row.precision,'blue')}</td>
+    <td>${pill(row.recall,'purple')}</td>
+    <td>${pill(row.f1,'orange')}</td>
+    <td style="color:var(--clr-muted);font-size:.8rem">${row.support}</td>
+    <td style="min-width:100px">
+      <div style="font-size:.68rem;color:var(--clr-muted);margin-bottom:2px">${f1pct}%</div>
+      <div class="bar-wrap"><div class="bar-fill bar-${barColor}" style="width:${f1pct}%"></div></div>
+    </td>
+  </tr>`;
+}
+
+/* ─── Confusion Matrix HTML ─── */
+function buildConfusionMatrix(m) {
+  const cm     = m.confusion_matrix;
+  const labels = m.classes;
+  const maxVal = Math.max(...cm.flat());
+
+  function heatClass(val, isOnDiag, row, col) {
+    if (val === 0) return 'cm-heat-0';
+    if (!isOnDiag) return val <= 1 ? 'cm-off-sm' : 'cm-off';
+    const ratio = val / maxVal;
+    if (ratio >= 0.85) return 'cm-heat-max';
+    if (ratio >= 0.65) return 'cm-heat-hi';
+    if (ratio >= 0.40) return 'cm-heat-md';
+    return 'cm-heat-lo';
+  }
+
+  // Abbreviate long labels
+  const abbr = labels.map(l => l.length > 10 ? l.split(' ').map(w=>w[0]).join('') : l);
+
+  let rows = `
+  <div style="margin-bottom:.5rem;font-size:.7rem;color:var(--clr-muted)">
+    <strong style="color:var(--clr-text)">Predicted →</strong> &nbsp;(Baris = Aktual, Kolom = Prediksi)
+  </div>
+  <div style="overflow-x:auto">
+  <table class="cm-table">
+    <thead>
+      <tr class="cm-label-row">
+        <th style="text-align:left;min-width:70px">Aktual ↓</th>
+        ${abbr.map(a=>`<th title="${a}">${a}</th>`).join('')}
+      </tr>
+    </thead>
+    <tbody>`;
+
+  cm.forEach((row, ri) => {
+    rows += `<tr><td class="cm-label-col" style="text-align:left;white-space:nowrap;color:var(--clr-muted)">${abbr[ri]}</td>`;
+    row.forEach((val, ci) => {
+      const cls = heatClass(val, ri===ci, ri, ci);
+      rows += `<td class="${cls}" title="${labels[ri]} → ${labels[ci]}: ${val}">${val}</td>`;
+    });
+    rows += `</tr>`;
+  });
+
+  rows += `</tbody></table></div>`;
+  return rows;
+}
+
+/* ─── Training Chart ─── */
+function drawTrainingChart(m) {
+  const epochs = m.val_accuracy_history.map((_,i)=>i+1);
+  const ctx    = document.getElementById('trainingChart').getContext('2d');
+  chartInstances.training = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: epochs,
+      datasets: [
+        {
+          label: 'Val Accuracy',
+          data: m.val_accuracy_history.map(v=>+(v*100).toFixed(2)),
+          borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.08)',
+          fill: true, tension: 0.4, pointRadius: 4, pointHoverRadius: 7,
+          borderWidth: 2.5,
+        },
+        {
+          label: 'Val Loss',
+          data: m.val_loss_history.map(v=>+(v*100).toFixed(2)),
+          borderColor: '#f43f5e', backgroundColor: 'rgba(244,63,94,.08)',
+          fill: true, tension: 0.4, pointRadius: 4, pointHoverRadius: 7,
+          borderWidth: 2.5, borderDash: [5,3],
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { labels:{ color:'#94a3b8', font:{size:11} } },
+        tooltip: { backgroundColor:'rgba(14,23,38,.95)', titleColor:'#e2e8f0', bodyColor:'#94a3b8' }
+      },
+      scales: {
+        x: { grid:{color:'rgba(255,255,255,.05)'}, ticks:{color:'#64748b',font:{size:10}}, title:{display:true,text:'Epoch',color:'#64748b',font:{size:10}} },
+        y: { grid:{color:'rgba(255,255,255,.05)'}, ticks:{color:'#64748b',font:{size:10}}, title:{display:true,text:'Value (%)',color:'#64748b',font:{size:10}} }
+      }
+    }
+  });
+}
+
+/* ─── Bar Chart ─── */
+function drawBarChart(m) {
+  const ctx    = document.getElementById('barChart').getContext('2d');
+  const labels = m.per_class.map(r => r.class.length > 12 ? r.class.substring(0,10)+'…' : r.class);
+  chartInstances.bar = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label:'Precision', data: m.per_class.map(r=>+(r.precision*100).toFixed(2)), backgroundColor:'rgba(59,130,246,.7)', borderRadius:4 },
+        { label:'Recall',    data: m.per_class.map(r=>+(r.recall*100).toFixed(2)),    backgroundColor:'rgba(139,92,246,.7)',  borderRadius:4 },
+        { label:'F1-Score',  data: m.per_class.map(r=>+(r.f1*100).toFixed(2)),        backgroundColor:'rgba(16,185,129,.8)', borderRadius:4 },
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels:{ color:'#94a3b8', font:{size:11}, boxWidth:12 } },
+        tooltip: { backgroundColor:'rgba(14,23,38,.95)', titleColor:'#e2e8f0', bodyColor:'#94a3b8' }
+      },
+      scales: {
+        x: { min:60, max:100, grid:{color:'rgba(255,255,255,.05)'}, ticks:{color:'#64748b',font:{size:10}, callback:v=>v+'%'} },
+        y: { grid:{color:'rgba(255,255,255,.04)'}, ticks:{color:'#94a3b8',font:{size:10}} }
+      }
+    }
+  });
+}
+
+/* ─── Radar Chart ─── */
+function drawRadarChart(m) {
+  const ctx    = document.getElementById('radarChart').getContext('2d');
+  const labels = m.per_class.map(r => r.class.length > 10 ? r.class.substring(0,9)+'…' : r.class);
+  chartInstances.radar = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels,
+      datasets: [
+        { label:'F1-Score',  data: m.per_class.map(r=>+(r.f1*100).toFixed(2)),        backgroundColor:'rgba(16,185,129,.18)', borderColor:'#10b981', pointBackgroundColor:'#10b981', borderWidth:2.5, pointRadius:4 },
+        { label:'Precision', data: m.per_class.map(r=>+(r.precision*100).toFixed(2)), backgroundColor:'rgba(59,130,246,.12)', borderColor:'#3b82f6', pointBackgroundColor:'#3b82f6', borderWidth:1.5, pointRadius:3 },
+        { label:'Recall',    data: m.per_class.map(r=>+(r.recall*100).toFixed(2)),    backgroundColor:'rgba(139,92,246,.10)', borderColor:'#8b5cf6', pointBackgroundColor:'#8b5cf6', borderWidth:1.5, pointRadius:3 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels:{ color:'#94a3b8', font:{size:11}, boxWidth:12 } },
+        tooltip: { backgroundColor:'rgba(14,23,38,.95)', titleColor:'#e2e8f0', bodyColor:'#94a3b8' }
+      },
+      scales: {
+        r: {
+          min:70, max:100,
+          grid:{ color:'rgba(255,255,255,.06)' },
+          angleLines:{ color:'rgba(255,255,255,.06)' },
+          ticks:{ color:'#64748b', font:{size:9}, backdropColor:'transparent', stepSize:10 },
+          pointLabels:{ color:'#94a3b8', font:{size:9} }
+        }
+      }
+    }
+  });
+}
+
+/* ─── Boot ─── */
+document.addEventListener('DOMContentLoaded', loadMetrics);
+</script>
+{% endblock %}

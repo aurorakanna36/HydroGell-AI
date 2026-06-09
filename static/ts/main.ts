@@ -8,45 +8,45 @@
 // ── Type Definitions ──────────────────────────────────────────────────────────
 
 interface PredictImageResponse {
-  success:               boolean;
-  jenis_tanah:           string;
-  kelembapan_tanah:      string;
-  jenis_tanaman:         string;
-  confidence_jenis:      number;
+  success: boolean;
+  jenis_tanah: string;
+  kelembapan_tanah: string;
+  jenis_tanaman: string;
+  confidence_jenis: number;
   confidence_kelembapan: number;
-  confidence_tanaman:    number;
-  image_url:             string;
-  filename:              string;
-  error?:                string;
+  confidence_tanaman: number;
+  image_url: string;
+  filename: string;
+  error?: string;
 }
 
 interface PredictHydrogelResponse {
-  success:            boolean;
-  level:              "Rendah" | "Sedang" | "Tinggi";
-  skor:               number;
-  kondisi_lahan:      string;
-  rekomendasi:        string;
+  success: boolean;
+  level: "Rendah" | "Sedang" | "Tinggi";
+  skor: number;
+  kondisi_lahan: string;
+  rekomendasi: string;
   estimasi_volume_kg: number;
-  error?:             string;
+  error?: string;
 }
 
 interface HydrogelFormPayload {
-  filename:              string;
-  jenis_tanah:           string;
-  kelembapan_tanah:      string;
-  luas_lahan:            string;
-  jenis_tanaman:         string;
-  suhu_udara:            string;
-  ph_tanah:              string;
-  curah_hujan:           string;
+  filename: string;
+  jenis_tanah: string;
+  kelembapan_tanah: string;
+  luas_lahan: string;
+  jenis_tanaman: string;
+  suhu_udara: string;
+  ph_tanah: string;
+  curah_hujan: string;
   intensitas_penyiraman: string;
 }
 
 // ── App State ─────────────────────────────────────────────────────────────────
 
-let currentFilename: string  = "";
+let currentFilename: string = "";
 let isAnalyzingImage: boolean = false;
-let isCalculating: boolean    = false;
+let isCalculating: boolean = false;
 
 // ── DOM Helpers ───────────────────────────────────────────────────────────────
 
@@ -82,7 +82,7 @@ function showToast(message: string, type: "success" | "error" = "success"): void
   if (!toast) return;
 
   toast.textContent = message;
-  toast.className   = `show ${type}`;
+  toast.className = `show ${type}`;
 
   setTimeout(() => {
     toast.classList.remove("show");
@@ -92,7 +92,7 @@ function showToast(message: string, type: "success" | "error" = "success"): void
 // ── Upload Zone: Drag & Drop + File Input ─────────────────────────────────────
 
 function initUploadZone(): void {
-  const zone      = getEl("upload-zone");
+  const zone = getEl("upload-zone");
   const fileInput = getEl<HTMLInputElement>("file-input");
   if (!zone || !fileInput) return;
 
@@ -194,7 +194,7 @@ async function uploadImage(file: File): Promise<void> {
 // ── Autofill Form dari Hasil AI ───────────────────────────────────────────────
 
 function autofillForm(data: PredictImageResponse): void {
-  setValue("jenis_tanah",      data.jenis_tanah);
+  setValue("jenis_tanah", data.jenis_tanah);
   setValue("kelembapan_tanah", data.kelembapan_tanah);
   // Isi field tanaman AI jika terdeteksi
   if (data.jenis_tanaman && data.jenis_tanaman !== "Tidak Terdeteksi") {
@@ -213,7 +213,7 @@ function autofillForm(data: PredictImageResponse): void {
 }
 
 function clearAIFields(): void {
-  setValue("jenis_tanah",      "");
+  setValue("jenis_tanah", "");
   setValue("kelembapan_tanah", "");
   currentFilename = "";
 }
@@ -221,18 +221,18 @@ function clearAIFields(): void {
 // ── Render AI Result Panel ────────────────────────────────────────────────────
 
 function renderAIResult(data: PredictImageResponse): void {
-  const jenisTanahEl      = getEl("res-jenis-tanah");
-  const kelembapanEl      = getEl("res-kelembapan");
-  const jenisTanamanEl    = getEl("res-jenis-tanaman");
-  const confJenisEl       = getEl("conf-jenis");
-  const confJenisBarEl    = getEl<HTMLElement>("conf-jenis-bar");
-  const confKelEl         = getEl("conf-kelembapan");
-  const confKelBarEl      = getEl<HTMLElement>("conf-kelembapan-bar");
-  const confTanamanEl     = getEl("conf-tanaman");
-  const confTanamanBarEl  = getEl<HTMLElement>("conf-tanaman-bar");
+  const jenisTanahEl = getEl("res-jenis-tanah");
+  const kelembapanEl = getEl("res-kelembapan");
+  const jenisTanamanEl = getEl("res-jenis-tanaman");
+  const confJenisEl = getEl("conf-jenis");
+  const confJenisBarEl = getEl<HTMLElement>("conf-jenis-bar");
+  const confKelEl = getEl("conf-kelembapan");
+  const confKelBarEl = getEl<HTMLElement>("conf-kelembapan-bar");
+  const confTanamanEl = getEl("conf-tanaman");
+  const confTanamanBarEl = getEl<HTMLElement>("conf-tanaman-bar");
 
-  if (jenisTanahEl)   jenisTanahEl.textContent  = data.jenis_tanah;
-  if (kelembapanEl)   kelembapanEl.textContent   = data.kelembapan_tanah;
+  if (jenisTanahEl) jenisTanahEl.textContent = data.jenis_tanah;
+  if (kelembapanEl) kelembapanEl.textContent = data.kelembapan_tanah;
 
   // Tampilkan jenis tanaman — jika tidak terdeteksi beri label khusus
   const tidakTerdeteksi = !data.jenis_tanaman ||
@@ -250,17 +250,17 @@ function renderAIResult(data: PredictImageResponse): void {
   }
 
   const confTanamanVal = data.confidence_tanaman ?? 0;
-  if (confJenisEl)   confJenisEl.textContent   = `${data.confidence_jenis.toFixed(1)}%`;
-  if (confKelEl)     confKelEl.textContent      = `${data.confidence_kelembapan.toFixed(1)}%`;
-  if (confTanamanEl) confTanamanEl.textContent  = tidakTerdeteksi
+  if (confJenisEl) confJenisEl.textContent = `${data.confidence_jenis.toFixed(1)}%`;
+  if (confKelEl) confKelEl.textContent = `${data.confidence_kelembapan.toFixed(1)}%`;
+  if (confTanamanEl) confTanamanEl.textContent = tidakTerdeteksi
     ? "0.0% — Tidak Terdeteksi"
     : `${confTanamanVal.toFixed(1)}%`;
 
   // Animate progress bars on next frame
   requestAnimationFrame(() => {
-    if (confJenisBarEl)    confJenisBarEl.style.width    = `${data.confidence_jenis}%`;
-    if (confKelBarEl)      confKelBarEl.style.width      = `${data.confidence_kelembapan}%`;
-    if (confTanamanBarEl)  confTanamanBarEl.style.width  = tidakTerdeteksi ? "0%" : `${confTanamanVal}%`;
+    if (confJenisBarEl) confJenisBarEl.style.width = `${data.confidence_jenis}%`;
+    if (confKelBarEl) confKelBarEl.style.width = `${data.confidence_kelembapan}%`;
+    if (confTanamanBarEl) confTanamanBarEl.style.width = tidakTerdeteksi ? "0%" : `${confTanamanVal}%`;
   });
 
   showEl("ai-result");
@@ -303,22 +303,22 @@ async function calculateHydrogel(): Promise<void> {
   }
 
   const payload: HydrogelFormPayload = {
-    filename:              currentFilename,
-    jenis_tanah:           getEl<HTMLInputElement>("jenis_tanah")?.value             ?? "",
-    kelembapan_tanah:      getEl<HTMLInputElement>("kelembapan_tanah")?.value        ?? "",
-    luas_lahan:            getEl<HTMLInputElement>("luas_lahan")?.value              ?? "",
-    jenis_tanaman:         getEl<HTMLSelectElement>("jenis_tanaman")?.value          ?? "",
-    suhu_udara:            getEl<HTMLInputElement>("suhu_udara")?.value              ?? "",
-    ph_tanah:              getEl<HTMLInputElement>("ph_tanah")?.value                ?? "",
-    curah_hujan:           getEl<HTMLInputElement>("curah_hujan")?.value             ?? "",
-    intensitas_penyiraman: getEl<HTMLSelectElement>("intensitas_penyiraman")?.value  ?? "",
+    filename: currentFilename,
+    jenis_tanah: getEl<HTMLInputElement>("jenis_tanah")?.value ?? "",
+    kelembapan_tanah: getEl<HTMLInputElement>("kelembapan_tanah")?.value ?? "",
+    luas_lahan: getEl<HTMLInputElement>("luas_lahan")?.value ?? "",
+    jenis_tanaman: getEl<HTMLSelectElement>("jenis_tanaman")?.value ?? "",
+    suhu_udara: getEl<HTMLInputElement>("suhu_udara")?.value ?? "",
+    ph_tanah: getEl<HTMLInputElement>("ph_tanah")?.value ?? "",
+    curah_hujan: getEl<HTMLInputElement>("curah_hujan")?.value ?? "",
+    intensitas_penyiraman: getEl<HTMLSelectElement>("intensitas_penyiraman")?.value ?? "",
   };
 
   try {
     const response = await fetch("/predict-hydrogel", {
-      method:  "POST",
+      method: "POST",
       headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify(payload),
+      body: JSON.stringify(payload),
     });
 
     const data: PredictHydrogelResponse = await response.json();
@@ -361,14 +361,14 @@ function renderHydrogelResult(
   const section = getEl("result-section");
   if (!section) return;
 
-  const level     = data.level;
-  const levelLow  = level.toLowerCase();
+  const level = data.level;
+  const levelLow = level.toLowerCase();
   const scoreNorm = Math.min(100, Math.round((data.skor / 115) * 100));
 
   const colorMap: Record<string, { text: string; icon: string }> = {
     Rendah: { text: "text-emerald-400", icon: "🌿" },
-    Sedang: { text: "text-amber-400",   icon: "⚡" },
-    Tinggi: { text: "text-rose-400",    icon: "🔴" },
+    Sedang: { text: "text-amber-400", icon: "⚡" },
+    Tinggi: { text: "text-rose-400", icon: "🔴" },
   };
   const col = colorMap[level] ?? colorMap["Sedang"];
 
@@ -463,13 +463,13 @@ async function deleteRecord(id: number, rowEl: HTMLElement): Promise<void> {
   if (!confirm(`Hapus riwayat analisis #${id}?`)) return;
 
   try {
-    const res  = await fetch(`/history/delete/${id}`, { method: "POST" });
+    const res = await fetch(`/history/delete/${id}`, { method: "POST" });
     const data = (await res.json()) as { success: boolean };
 
     if (data.success) {
       rowEl.style.transition = "opacity .3s ease, transform .3s ease";
-      rowEl.style.opacity    = "0";
-      rowEl.style.transform  = "translateX(24px)";
+      rowEl.style.opacity = "0";
+      rowEl.style.transform = "translateX(24px)";
       setTimeout(() => rowEl.remove(), 320);
       showToast("✅ Riwayat berhasil dihapus.", "success");
     }
