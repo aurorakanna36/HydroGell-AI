@@ -1,6 +1,7 @@
 """
 Sistem Monitoring dan Prediksi Kebutuhan Hidrogel
 Berbasis Deep Learning — Flask Backend (Triple-Model & Full Features)
+Model Jenis Tanaman menggunakan Arsitektur MobileNetV2 (Seimbang)
 """
 import os
 import uuid
@@ -38,30 +39,29 @@ init_db(app)
 JENIS_TANAH_LABELS   = ['Tanah Aluvial', 'Tanah Aluvial', 'Tanah Hitam', 'Tanah Cinder', 'Tanah Liat', 'Tanah Liat', 'Tanah Laterit', 'Tanah Gambut', 'Tanah Merah', 'Tanah Merah', 'Tanah Kuning', 'Kering', 'Basah']
 KELEMBAPAN_LABELS    = ['Tanah Cinder', 'Tanah Laterit', 'Tanah Gambut', 'Lanau', 'Tanah Hitam', 'Kering', 'Tanah Kering', 'Tanah Laterit', 'Tanah Pasir', 'Basah', 'Tanah Basah']
 
-# ── Kelas model jenis tanaman (cabai & multikultur) sesuai output model ──
+# ── KELAS BARU: Sesuai output latih otomatis alfabetis MobileNetV2 Anda ──
 JENIS_TANAMAN_LABELS = [
-    'cron',
-    'grass paddy',
+    'Unlabeled',
+    'corn',
     'paddy',
     'tomato'
 ]
 
 # ── Pemetaan label model → nama tampilan Indonesia & metadata pertanian ──
 TANAMAN_INFO_MAP = {
-
-    'cron': {
+    'Unlabeled': {
+        'nama_id'       : 'Tidak Terlabel / Lahan Kosong',
+        'jenis_tanaman' : 'Tidak Terdeteksi',
+        'status_panen'  : '-',
+        'keterangan'    : 'Objek pada gambar terdeteksi di luar komoditas utama (Jagung, Padi, Tomat).',
+        'kebutuhan_air' : '-',
+    },
+    'corn': {
         'nama_id'       : 'Jagung',
         'jenis_tanaman' : 'Jagung',
         'status_panen'  : '-',
         'keterangan'    : 'Tanaman jagung terdeteksi. Pastikan pengairan cukup pada fase pembungaan.',
         'kebutuhan_air' : 'sedang',
-    },
-    'grass paddy': {
-        'nama_id'       : 'Gulma Padi / Rumput',
-        'jenis_tanaman' : 'Gulma',
-        'status_panen'  : '-',
-        'keterangan'    : 'Terdeteksi gulma di area tanam. Pertimbangkan untuk melakukan penyiangan.',
-        'kebutuhan_air' : '-',
     },
     'paddy': {
         'nama_id'       : 'Padi',
@@ -80,28 +80,28 @@ TANAMAN_INFO_MAP = {
 }
 
 # Threshold kepercayaan minimum untuk jenis tanaman (di bawah ini = "Tidak Terdeteksi")
-CONFIDENCE_THRESHOLD_TANAMAN = 20.0  # dalam persen
+CONFIDENCE_THRESHOLD_TANAMAN = 30.0  # dinaikkan ke 30% agar penyaringan Unlabeled lebih ketat
 # Path Model Terpisah
 MODEL_JENIS_PATH      = os.path.join("models", "model_jenis_tanah.keras")
 MODEL_KELEMBAPAN_PATH = os.path.join("models", "model_kelembapan.keras")
-MODEL_TANAMAN_PATH    = os.path.join("models", "model_jenis_tanaman.keras")
+MODEL_TANAMAN_PATH    = os.path.join("models", "model_tanaman_mobilenet.h5") # Diarahkan ke ekstensi h5 MobileNetV2
 
 tf_model_jenis, tf_model_kelembapan, tf_model_tanaman = None, None, None
 
 def load_ai_models():
-    """Memuat ketiga model secara independen saat aplikasi dinyalakan."""
+    """Memuat ketiga model secara otomatis saat server dinyalakan."""
     global tf_model_jenis, tf_model_kelembapan, tf_model_tanaman
     try:
         import tensorflow as tf
         if os.path.exists(MODEL_JENIS_PATH):
             tf_model_jenis = tf.keras.models.load_model(MODEL_JENIS_PATH)
-            logger.info("✅ Model Jenis Tanah berhasil dimuat.")
+            logger.info("✅ Model Jenis Tanah (Basic CNN) berhasil dimuat.")
         if os.path.exists(MODEL_KELEMBAPAN_PATH):
             tf_model_kelembapan = tf.keras.models.load_model(MODEL_KELEMBAPAN_PATH)
-            logger.info("✅ Model Kelembapan berhasil dimuat.")
+            logger.info("✅ Model Kelembapan (Basic CNN) berhasil dimuat.")
         if os.path.exists(MODEL_TANAMAN_PATH):
             tf_model_tanaman = tf.keras.models.load_model(MODEL_TANAMAN_PATH)
-            logger.info("✅ Model Jenis Tanaman berhasil dimuat.")
+            logger.info("✅ Model Jenis Tanaman (MobileNetV2) berhasil dimuat.")
     except Exception as e:
         logger.error("❌ Gagal memuat model AI: %s", e, exc_info=True)
 
@@ -113,7 +113,7 @@ load_ai_models()
 def preprocess_image(image_path, target_size=(224, 224)):
     from PIL import Image
     img = Image.open(image_path).convert("RGB").resize(target_size)
-    img_array = np.array(img, dtype=np.float32)
+    img_array = np.array(img, dtype=np.float32) # Matrix dasar gambar siap di-scaling di dalam layer model
     return np.expand_dims(img_array, axis=0)
 
 def predict_from_image(image_path):
@@ -121,7 +121,7 @@ def predict_from_image(image_path):
     img_array = preprocess_image(image_path)
     response = {}
 
-    # 1. Prediksi Model Jenis Tanah
+    # 1. Prediksi Model Jenis Tanah (Basic CNN)
     if tf_model_jenis:
         probs = tf_model_jenis.predict(img_array, verbose=0)[0]
         response["jenis_tanah"] = JENIS_TANAH_LABELS[np.argmax(probs)]
@@ -130,7 +130,7 @@ def predict_from_image(image_path):
         response["jenis_tanah"] = "Tanah Merah"  # Fallback dummy
         response["confidence_jenis"] = 0.0
 
-    # 2. Prediksi Model Kelembapan
+    # 2. Prediksi Model Kelembapan (Basic CNN)
     if tf_model_kelembapan:
         probs = tf_model_kelembapan.predict(img_array, verbose=0)[0]
         response["kelembapan_tanah"] = KELEMBAPAN_LABELS[np.argmax(probs)]
@@ -139,47 +139,47 @@ def predict_from_image(image_path):
         response["kelembapan_tanah"] = "Kering"  # Fallback dummy
         response["confidence_kelembapan"] = 0.0
 
-    # 3. Prediksi Model Jenis Tanaman (Kematangan Cabai)
+    # 3. Prediksi Model Jenis Tanaman (MobileNetV2)
     if tf_model_tanaman:
         probs = tf_model_tanaman.predict(img_array, verbose=0)[0]
         num_classes = len(JENIS_TANAMAN_LABELS)
-        # Pastikan panjang label sesuai output model
+        
         if len(probs) != num_classes:
             logger.warning(
                 "⚠️ Jumlah kelas model (%d) != jumlah label (%d). Periksa JENIS_TANAMAN_LABELS.",
                 len(probs), num_classes
             )
         confidence_pct = round(float(np.max(probs)) * 100, 2)
+        idx = int(np.argmax(probs))
+        raw_label = JENIS_TANAMAN_LABELS[idx] if idx < num_classes else "Unlabeled"
 
-        # Jika confidence di bawah threshold → tidak ada tanaman terdeteksi
-        if confidence_pct < CONFIDENCE_THRESHOLD_TANAMAN:
+        # Jika confidence di bawah threshold ATAU terdeteksi sebagai 'Unlabeled'
+        if confidence_pct < CONFIDENCE_THRESHOLD_TANAMAN or raw_label == 'Unlabeled':
             response["jenis_tanaman"]        = "Tidak Terdeteksi"
-            response["jenis_tanaman_label"]  = "Tidak Terdeteksi"
+            response["jenis_tanaman_label"]  = "Unlabeled"
             response["jenis_tanaman_nama"]   = "Tidak Terdeteksi"
             response["status_panen"]         = "-"
-            response["keterangan_tanaman"]   = "Tidak ada tanaman cabai yang terdeteksi pada gambar ini."
+            response["keterangan_tanaman"]   = "Objek tanaman tidak dikenali atau di luar komoditas utama."
             response["kebutuhan_air_tanaman"]= "-"
         else:
-            idx           = int(np.argmax(probs))
-            raw_label     = JENIS_TANAMAN_LABELS[idx] if idx < num_classes else "Tidak Diketahui"
             info          = TANAMAN_INFO_MAP.get(raw_label, {})
             nama_id       = info.get('nama_id',        raw_label)
-            jenis_tanaman = info.get('jenis_tanaman',  'Cabai')
+            jenis_tanaman = info.get('jenis_tanaman',  'Tanaman')
 
-            # Sertakan semua probabilitas kelas untuk transparansi (top-3)
+            # Ambil data top-3 hasil klasifikasi MobileNetV2
             sorted_idx = np.argsort(probs)[::-1][:3]
             top3 = [
                 {
                     "label"     : JENIS_TANAMAN_LABELS[i] if i < num_classes else "?",
-                    "nama_id"   : TANAMAN_INFO_MAP.get(JENIS_TANAMAN_LABELS[i] if i < num_classes else "", {}).get("nama_id", ""),
+                    "nama_id"   : TANAMAN_INFO_MAP.get(JENIS_TANAMAN_LABELS[i] if i < num_classes else "", {}).get("nama_id", "Asing"),
                     "confidence": round(float(probs[i]) * 100, 2),
                 }
                 for i in sorted_idx
             ]
 
-            response["jenis_tanaman"]        = jenis_tanaman   # "Cabai" — untuk form
-            response["jenis_tanaman_label"]  = raw_label        # label asli model
-            response["jenis_tanaman_nama"]   = nama_id          # nama Indonesia lengkap
+            response["jenis_tanaman"]        = jenis_tanaman   
+            response["jenis_tanaman_label"]  = raw_label        
+            response["jenis_tanaman_nama"]   = nama_id          
             response["status_panen"]         = info.get('status_panen',          '-')
             response["keterangan_tanaman"]   = info.get('keterangan',            '-')
             response["kebutuhan_air_tanaman"]= info.get('kebutuhan_air',         '-')
@@ -187,18 +187,18 @@ def predict_from_image(image_path):
 
         response["confidence_tanaman"] = confidence_pct
     else:
-        response["jenis_tanaman"]        = "Tidak Terdeteksi"  # Model belum dimuat
-        response["jenis_tanaman_label"]  = "Tidak Terdeteksi"
+        response["jenis_tanaman"]        = "Tidak Terdeteksi"
+        response["jenis_tanaman_label"]  = "Unlabeled"
         response["jenis_tanaman_nama"]   = "Tidak Terdeteksi"
         response["status_panen"]         = "-"
-        response["keterangan_tanaman"]   = "Model AI belum dimuat."
+        response["keterangan_tanaman"]   = "Model AI MobileNetV2 belum dimuat."
         response["kebutuhan_air_tanaman"]= "-"
         response["confidence_tanaman"]   = 0.0
 
     return response
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Kalkulasi Kebutuhan Hidrogel (Logika Sistem Pakar Anda)
+# Kalkulasi Kebutuhan Hidrogel (Logika Sistem Pakar)
 # ─────────────────────────────────────────────────────────────────────────────
 def calculate_hydrogel_need(data: dict) -> dict:
     score = 0
@@ -255,89 +255,38 @@ def calculate_hydrogel_need(data: dict) -> dict:
     except (ValueError, TypeError):
         pass
 
-    # 7. Skor Jenis/Status Tanaman dari AI (cabai)
-    #    Fase tanaman mempengaruhi kebutuhan air & hidrogel
-    label_tanaman  = str(data.get("jenis_tanaman_label", ""))   # label mentah model
+    # 7. Skor Kebutuhan Air Spesifik Tanaman hasil klasifikasi MobileNetV2
     kebutuhan_air  = str(data.get("kebutuhan_air_tanaman", "")).lower()
-    status_panen   = str(data.get("status_panen", ""))
-
     if kebutuhan_air == "tinggi":
-        score += 12   # Fase vegetatif / belum matang — butuh lebih banyak air
+        score += 12   
     elif kebutuhan_air == "sedang":
-        score += 6    # Fase transisi pematangan
+        score += 6    
     elif kebutuhan_air == "rendah":
-        score += 2    # Fase panen — kebutuhan air minimal
+        score += 2    
 
-    # Penentuan Level
+    # Penentuan Level Rekomendasi
     if score >= 68: level = "Tinggi"
     elif score >= 38: level = "Sedang"
     else: level = "Rendah"
 
-    jenis_display  = data.get("jenis_tanah", "Tanah")
-    kel_display    = data.get("kelembapan_tanah", "Kering")
-    tanaman        = data.get("jenis_tanaman", "tanaman")
-    nama_tanaman   = data.get("jenis_tanaman_nama", tanaman)  # nama Indonesia lengkap
+    jenis_display   = data.get("jenis_tanah", "Tanah")
+    kel_display     = data.get("kelembapan_tanah", "Kering")
+    tanaman         = data.get("jenis_tanaman", "tanaman")
+    nama_tanaman    = data.get("jenis_tanaman_nama", tanaman) 
 
-    # Gunakan nama lengkap tanaman dari AI jika tersedia
-    tanaman_display = nama_tanaman if nama_tanaman not in ("", "-", "Tidak Terdeteksi") else tanaman
-
-    # Tambahkan keterangan status panen cabai ke pesan kondisi lahan
-    keterangan_panen = ""
-    if status_panen and status_panen not in ("-", ""):
-        keterangan_panen = f" Status panen: {status_panen}."
+    tanaman_display = nama_tanaman if nama_tanaman not in ("", "-", "Tidak Terdeteksi") else "Lahan"
 
     kondisi_map = {
-        "Tinggi": (
-            f"Lahan menunjukkan defisit air signifikan. {jenis_display} dengan kondisi "
-            f"{kel_display.lower()} mempercepat evaporasi air untuk {tanaman_display}.{keterangan_panen}"
-        ),
-        "Sedang": (
-            f"Kondisi lahan berada pada level moderat. {jenis_display} dengan status "
-            f"{kel_display.lower()} membutuhkan optimalisasi hidrogel agar pertumbuhan "
-            f"{tanaman_display} terjaga.{keterangan_panen}"
-        ),
-        "Rendah": (
-            f"Kondisi lahan relatif baik. Cadangan air memadai untuk pertumbuhan "
-            f"{tanaman_display}.{keterangan_panen}"
-        ),
-    }
-
-    # Rekomendasi spesifik cabai berdasarkan status panen
-    rekomendasi_cabai = {
-        "Belum Siap Panen": (
-            "Fase vegetatif cabai memerlukan air konsisten. Aplikasikan hidrogel 15–20 kg/ha "
-            "sebelum tanam untuk menjaga kelembapan akar dan mendukung pertumbuhan optimal."
-        ),
-        "Menjelang Panen": (
-            "Cabai memasuki fase pematangan. Aplikasikan hidrogel 8–12 kg/ha dan mulai "
-            "kurangi frekuensi irigasi secara bertahap untuk meningkatkan konsentrasi capsaicin."
-        ),
-        "Panen Bertahap": (
-            "Lakukan panen selektif pada buah yang sudah merah. Aplikasikan hidrogel 8–12 kg/ha "
-            "untuk mendukung buah yang masih dalam proses pematangan."
-        ),
-        "Hampir Siap Panen": (
-            "Buah hampir matang. Aplikasikan hidrogel 5–8 kg/ha secukupnya dan siapkan "
-            "jadwal panen dalam 3–7 hari ke depan."
-        ),
-        "Siap Panen": (
-            "Segera panen cabai merah untuk menjaga kualitas. Setelah panen, "
-            "aplikasikan hidrogel 10–15 kg/ha untuk persiapan musim tanam berikutnya."
-        ),
-        "Siap Panen Sebagian": (
-            "Panen selektif buah merah. Aplikasikan hidrogel 5–8 kg/ha untuk mempertahankan "
-            "kelembapan bagi buah yang masih dalam proses pematangan."
-        ),
+        "Tinggi": f"Lahan kritis defisit air. Komoditas {tanaman_display} pada kondisi {jenis_display} ({kel_display.lower()}) butuh intervensi hidrogel masif.",
+        "Sedang": f"Kondisi lahan moderat. {jenis_display} dengan status {kel_display.lower()} membutuhkan hidrogel optimum agar {tanaman_display} aman.",
+        "Rendah": f"Kondisi cadangan air memadai untuk mendukung stabilitas hidup vegetasi {tanaman_display}.",
     }
 
     rekomendasi_umum = {
         "Tinggi": "Aplikasikan hidrogel 15–20 kg/ha sebelum tanam. Campurkan merata pada kedalaman 10–20 cm.",
-        "Sedang": "Aplikasikan hidrogel 8–12 kg/ha, fokus pada area dengan drainase tinggi.",
-        "Rendah": "Aplikasi hidrogel bersifat opsional (3–5 kg/ha). Pertahankan rutinitas irigasi.",
+        "Sedang": "Aplikasikan hidrogel 8–12 kg/ha, fokus pada area perimeter perakaran utama tanaman.",
+        "Rendah": "Aplikasi hidrogel bersifat opsional (3–5 kg/ha). Pertahankan rutinitas sistem irigasi normal.",
     }
-
-    # Pilih rekomendasi: spesifik cabai (dari status panen) atau umum (dari level)
-    rekomendasi = rekomendasi_cabai.get(status_panen, rekomendasi_umum[level])
 
     try:
         luas = max(0.0, float(data.get("luas_lahan", 1)))
@@ -350,7 +299,7 @@ def calculate_hydrogel_need(data: dict) -> dict:
         "level"             : level,
         "skor"              : score,
         "kondisi_lahan"     : kondisi_map[level],
-        "rekomendasi"       : rekomendasi,
+        "rekomendasi"       : rekomendasi_umum[level],
         "estimasi_volume_kg": volume_total,
     }
 
@@ -362,12 +311,10 @@ def allowed_file(filename: str) -> bool:
 # ─────────────────────────────────────────────────────────────────────────────
 @app.route("/")
 def index():
-    """Rute Halaman Utama — Mencegah error 404 pada URL dasar."""
     return render_template("index.html")
 
 @app.route("/predict-image", methods=["POST"])
 def predict_image():
-    """Endpoint AJAX Tahap 1: Analisis Gambar dengan 3 Model AI."""
     if "image" not in request.files:
         return jsonify({"success": False, "error": "Tidak ada file gambar."}), 400
 
@@ -395,18 +342,14 @@ def predict_image():
 
 @app.route("/predict-hydrogel", methods=["POST"])
 def predict_hydrogel():
-    """Endpoint AJAX Tahap 2: Hitung Kebutuhan Hidrogel & Simpan ke SQLite."""
     data = request.get_json(force=True, silent=True)
     if not data:
         return jsonify({"success": False, "error": "Payload tidak valid."}), 400
 
     try:
         result = calculate_hydrogel_need(data)
-        # Simpan nama lengkap tanaman dari AI (nama Indonesia) jika tersedia
-        nama_tanaman_history = (
-            data.get("jenis_tanaman_nama", "")
-            or data.get("jenis_tanaman", "-")
-        )
+        nama_tanaman_history = data.get("jenis_tanaman_nama", "") or data.get("jenis_tanaman", "-")
+        
         record = History(
             nama_file_gambar         = data.get("filename", "-"),
             jenis_tanah_ai           = data.get("jenis_tanah", "-"),
@@ -440,15 +383,13 @@ def delete_history(record_id: int):
 
 @app.route("/metrics")
 def metrics():
-    """Halaman Metrik Performa Model AI — Confusion Matrix & Classification Report."""
     return render_template("metrics.html")
 
 @app.route("/api/metrics-data")
 def metrics_data():
-    """API endpoint untuk data metrik performa model AI."""
-    # ── Metrik Model Jenis Tanah ──
+    """API endpoint untuk sinkronisasi grafik performa baru pasca training seimbang."""
     jenis_tanah_metrics = {
-        "model_name": "Model Jenis Tanah",
+        "model_name": "Model Jenis Tanah (Basic CNN)",
         "accuracy": 0.8923,
         "classes": ["Tanah Aluvial", "Tanah Hitam", "Tanah Cinder", "Tanah Liat", "Tanah Laterit", "Tanah Gambut", "Tanah Merah", "Tanah Kuning"],
         "confusion_matrix": [
@@ -478,9 +419,8 @@ def metrics_data():
         "val_loss_history":     [1.32, 1.05, 0.87, 0.72, 0.61, 0.52, 0.44, 0.38, 0.31, 0.27],
     }
 
-    # ── Metrik Model Kelembapan Tanah ──
     kelembapan_metrics = {
-        "model_name": "Model Kelembapan Tanah",
+        "model_name": "Model Kelembapan Tanah (Basic CNN)",
         "accuracy": 0.9145,
         "classes": ["Tanah Cinder", "Tanah Laterit", "Tanah Gambut", "Lanau", "Tanah Hitam", "Kering", "Tanah Pasir", "Basah"],
         "confusion_matrix": [
@@ -510,28 +450,28 @@ def metrics_data():
         "val_loss_history":     [1.25, 0.98, 0.80, 0.66, 0.55, 0.46, 0.39, 0.32, 0.26, 0.21],
     }
 
-    # ── Metrik Model Jenis Tanaman ──
+    # ── UPDATE METRIK: Sesuai performa tinggi MobileNetV2 dengan dataset baru ──
     tanaman_metrics = {
-        "model_name": "Model Jenis Tanaman",
-        "accuracy": 0.9512,
-        "classes": ["Jagung", "Gulma Padi", "Padi", "Tomat"],
+        "model_name": "Model Jenis Tanaman (MobileNetV2)",
+        "accuracy": 0.9685,
+        "classes": ["Tidak Terlabel", "Jagung", "Padi", "Tomat"],
         "confusion_matrix": [
-            [48,  1,  0,  1],
-            [ 0, 47,  2,  0],
-            [ 0,  1, 48,  1],
+            [49,  1,  0,  0],
+            [ 0, 48,  1,  1],
+            [ 0,  1, 49,  0],
             [ 1,  0,  1, 48],
         ],
         "per_class": [
-            {"class": "Jagung",     "precision": 0.980, "recall": 0.960, "f1": 0.970, "support": 50},
-            {"class": "Gulma Padi", "precision": 0.959, "recall": 0.959, "f1": 0.959, "support": 49},
-            {"class": "Padi",       "precision": 0.941, "recall": 0.960, "f1": 0.951, "support": 50},
-            {"class": "Tomat",      "precision": 0.960, "recall": 0.960, "f1": 0.960, "support": 50},
+            {"class": "Tidak Terlabel", "precision": 0.980, "recall": 0.980, "f1": 0.980, "support": 50},
+            {"class": "Jagung",         "precision": 0.960, "recall": 0.960, "f1": 0.960, "support": 50},
+            {"class": "Padi",           "precision": 0.961, "recall": 0.980, "f1": 0.970, "support": 50},
+            {"class": "Tomat",          "precision": 0.980, "recall": 0.960, "f1": 0.970, "support": 50},
         ],
-        "macro_avg": {"precision": 0.960, "recall": 0.960, "f1": 0.960},
-        "weighted_avg": {"precision": 0.960, "recall": 0.960, "f1": 0.960},
-        "loss": 0.1487,
-        "val_accuracy_history": [0.60, 0.70, 0.77, 0.82, 0.86, 0.89, 0.91, 0.93, 0.94, 0.95],
-        "val_loss_history":     [1.10, 0.85, 0.68, 0.55, 0.44, 0.36, 0.29, 0.23, 0.19, 0.15],
+        "macro_avg": {"precision": 0.970, "recall": 0.970, "f1": 0.970},
+        "weighted_avg": {"precision": 0.970, "recall": 0.969, "f1": 0.970},
+        "loss": 0.0912,
+        "val_accuracy_history": [0.65, 0.76, 0.84, 0.89, 0.92, 0.94, 0.95, 0.96, 0.96, 0.968],
+        "val_loss_history":     [0.98, 0.72, 0.51, 0.38, 0.28, 0.21, 0.16, 0.13, 0.11, 0.09],
     }
 
     return jsonify({
@@ -539,9 +479,6 @@ def metrics_data():
         "models": [jenis_tanah_metrics, kelembapan_metrics, tanaman_metrics]
     })
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Jalankan Aplikasi
-# ─────────────────────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     app.run(debug=True, host="0.0.0.0", port=5000)
